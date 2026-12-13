@@ -1,0 +1,348 @@
+/* ============================================================================
+   Interactive Chess Board Styles, Wood Frame, Drag Ghost, Arrows & Heatmap
+   ============================================================================ */
+
+.chess-board-frame {
+  width: 100%;
+  max-width: 580px;
+  aspect-ratio: 1 / 1;
+  padding: 12px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, var(--board-frame), var(--board-frame-edge));
+  box-shadow: var(--shadow-board), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.chess-board-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28);
+}
+
+.chess-board-grid {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+}
+
+.chess-square {
+  position: relative;
+  display: grid;
+  place-items: center;
+  transition: background-color 0.14s ease;
+}
+
+.chess-square.is-light {
+  background-color: var(--sq-light);
+}
+
+.chess-square.is-dark {
+  background-color: var(--sq-dark);
+}
+
+.chess-square.is-movable {
+  cursor: grab;
+}
+
+.chess-square.is-movable:active {
+  cursor: grabbing;
+}
+
+/* Highlights */
+.chess-square.is-last-move::before,
+.chess-square.is-selected::before,
+.chess-square.is-hl-target::before,
+.chess-square.is-hl-threat::before,
+.chess-square.is-hl-warn::before,
+.chess-square.is-hl-good::before,
+.chess-square.is-hl-hint::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.chess-square.is-last-move::before {
+  background: var(--sq-last-move);
+}
+
+.chess-square.is-selected::before {
+  background: var(--sq-selected);
+}
+
+.chess-square.is-hl-target::before {
+  background: rgba(44, 102, 74, 0.34);
+  box-shadow: inset 0 0 0 3px rgba(44, 102, 74, 0.72);
+}
+
+.chess-square.is-hl-good::before {
+  background: rgba(44, 102, 74, 0.26);
+}
+
+.chess-square.is-hl-warn::before {
+  background: rgba(196, 134, 34, 0.32);
+  box-shadow: inset 0 0 0 2px rgba(182, 119, 28, 0.65);
+}
+
+.chess-square.is-hl-threat::before {
+  background: rgba(181, 66, 50, 0.36);
+  box-shadow: inset 0 0 0 3px rgba(181, 66, 50, 0.75);
+}
+
+.chess-square.is-hl-hint::before {
+  background: rgba(176, 124, 54, 0.38);
+  box-shadow: inset 0 0 0 3px rgba(176, 124, 54, 0.85);
+}
+
+/* Check halo */
+.chess-square.is-in-check::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(204, 46, 36, 0.78) 0%, rgba(181, 46, 36, 0.35) 56%, transparent 78%);
+  pointer-events: none;
+}
+
+/* Square Control Heatmap */
+.chess-square.is-heat-white {
+  box-shadow: inset 0 0 0 100px rgba(44, 102, 74, 0.24);
+}
+
+.chess-square.is-heat-black {
+  box-shadow: inset 0 0 0 100px rgba(181, 66, 50, 0.24);
+}
+
+.chess-square.is-heat-contested {
+  box-shadow: inset 0 0 0 100px rgba(182, 130, 44, 0.24);
+}
+
+.heat-pip {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  z-index: 4;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 0 3px;
+  border-radius: 3px;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.heat-w {
+  background: rgba(44, 102, 74, 0.85);
+  color: #f4fbf7;
+}
+
+.heat-b {
+  background: rgba(181, 66, 50, 0.85);
+  color: #fdf5f4;
+}
+
+.heat-c {
+  background: rgba(154, 108, 32, 0.85);
+  color: #fdf9f0;
+}
+
+/* Pieces */
+.chess-piece {
+  position: relative;
+  z-index: 3;
+  width: 88%;
+  height: 88%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(20, 14, 10, 0.24));
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.chess-piece svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.chess-square.is-movable:hover .chess-piece {
+  transform: scale(1.045);
+}
+
+.chess-piece.is-dragging-source {
+  opacity: 0.22;
+}
+
+/* Floating Drag Ghost */
+.chess-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 999;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 8px 14px rgba(24, 16, 10, 0.34));
+  will-change: transform;
+}
+
+.chess-drag-ghost svg {
+  width: 96%;
+  height: 96%;
+}
+
+/* Legal Move Indicators */
+.legal-dot {
+  position: absolute;
+  z-index: 5;
+  width: 28%;
+  height: 28%;
+  border-radius: 50%;
+  background: rgba(30, 25, 21, 0.28);
+  pointer-events: none;
+}
+
+.legal-capture-ring {
+  position: absolute;
+  z-index: 5;
+  inset: 6%;
+  border-radius: 50%;
+  border: 5px solid rgba(30, 25, 21, 0.3);
+  pointer-events: none;
+}
+
+/* Coordinates */
+.coord {
+  position: absolute;
+  z-index: 2;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1;
+  pointer-events: none;
+  opacity: 0.86;
+}
+
+.chess-square.is-light .coord {
+  color: var(--sq-coord-on-light);
+}
+
+.chess-square.is-dark .coord {
+  color: var(--sq-coord-on-dark);
+}
+
+.coord-rank {
+  top: 3px;
+  left: 4px;
+}
+
+.coord-file {
+  bottom: 3px;
+  right: 4px;
+}
+
+/* SVG Arrow Layer */
+.chess-board-arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
+}
+
+/* Promotion Picker Overlay */
+.chess-promotion-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgba(28, 22, 17, 0.56);
+  backdrop-filter: blur(2px);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.chess-promotion-overlay[hidden] {
+  display: none;
+}
+
+.promotion-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  box-shadow: var(--shadow-lifted);
+  text-align: center;
+  max-width: 310px;
+  width: 100%;
+}
+
+.promotion-title {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.promotion-options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.45rem;
+  margin-bottom: 0.75rem;
+}
+
+.promotion-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.45rem 0.25rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.promotion-btn:hover {
+  border-color: var(--accent-walnut);
+  background: var(--accent-walnut-soft);
+  color: var(--ink-primary);
+}
+
+.promotion-btn svg {
+  width: 42px;
+  height: 42px;
+}
+
+.promotion-cancel {
+  border: none;
+  background: none;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.25rem 0.6rem;
+}
+
+.promotion-cancel:hover {
+  color: var(--ink-primary);
+}
+
+@media (max-width: 600px) {
+  .chess-board-frame {
+    padding: 7px;
+    border-radius: 10px;
+  }
+
+  .coord {
+    font-size: 0.56rem;
+  }
+}
