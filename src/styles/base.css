@@ -200,6 +200,18 @@ input:focus-visible {
   color: var(--accent-walnut);
 }
 
+.icon-btn.is-synced {
+  background: var(--good-bg);
+  border-color: rgba(44, 102, 74, 0.32);
+  color: var(--good);
+}
+
+.icon-btn.is-sync-error {
+  background: var(--danger-bg);
+  border-color: rgba(181, 66, 50, 0.32);
+  color: var(--danger);
+}
+
 .theme-select {
   height: 36px;
   padding: 0 0.65rem;
@@ -233,6 +245,7 @@ input:focus-visible {
   font-weight: 600;
   font-size: 0.9rem;
   line-height: 1.2;
+  text-decoration: none;
   transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -385,15 +398,61 @@ input:focus-visible {
 
 .modal-card {
   width: 100%;
-  max-width: 520px;
+  max-width: 540px;
+  max-height: 90vh;
+  overflow-y: auto;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lifted);
-  padding: 1.5rem;
+  padding: 1.45rem;
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 1.05rem;
+}
+
+.sync-box {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.95rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sync-steps {
+  margin: 0;
+  padding-left: 1.15rem;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.sync-token-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.sync-token-input {
+  flex: 1;
+  min-width: 180px;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+
+.sync-link {
+  color: var(--accent-walnut);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .modal-header {

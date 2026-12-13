@@ -16,6 +16,7 @@ export const RANKS = [
 export function createDefaultState() {
   return {
     version: 1,
+    updatedAt: null,
     completedLessons: [],
     lessonStepProgress: {},
     solvedPuzzles: [],
@@ -33,6 +34,88 @@ export function createDefaultState() {
       blunderShield: true,
       showCoordinates: true,
       showThreats: false
+    }
+  };
+}
+
+/**
+ * Intelligently merges progress snapshots from two devices without losing completed
+ * lessons, solved puzzles, streaks, or games from either device.
+ */
+export function mergeStudyStates(localState, remoteState) {
+  if (!remoteState || typeof remoteState !== 'object') return localState;
+  if (!localState || typeof localState !== 'object') return remoteState;
+
+  const localTs = localState.updatedAt ? Date.parse(localState.updatedAt) || 0 : 0;
+  const remoteTs = remoteState.updatedAt ? Date.parse(remoteState.updatedAt) || 0 : 0;
+  const newer = remoteTs > localTs ? remoteState : localState;
+  const older = remoteTs > localTs ? localState : remoteState;
+
+  const completedLessons = [
+    ...new Set([...(localState.completedLessons || []), ...(remoteState.completedLessons || [])])
+  ];
+
+  const lessonStepProgress = { ...(older.lessonStepProgress || {}) };
+  for (const [lessonId, step] of Object.entries(newer.lessonStepProgress || {})) {
+    lessonStepProgress[lessonId] = Math.max(lessonStepProgress[lessonId] || 0, Number(step) || 0);
+  }
+  for (const [lessonId, step] of Object.entries(localState.lessonStepProgress || {})) {
+    lessonStepProgress[lessonId] = Math.max(lessonStepProgress[lessonId] || 0, Number(step) || 0);
+  }
+
+  const solvedPuzzles = [
+    ...new Set([...(localState.solvedPuzzles || []), ...(remoteState.solvedPuzzles || [])])
+  ];
+
+  // Deduplicate recent games by timestamp + botName
+  const seenGames = new Set();
+  const mergedGames = [...(localState.recentGames || []), ...(remoteState.recentGames || [])]
+    .filter((g) => {
+      if (!g || typeof g !== 'object') return false;
+      const key = `${g.date || ''}|${g.botName || ''}|${g.outcome || ''}|${g.moves || 0}`;
+      if (seenGames.has(key)) return false;
+      seenGames.add(key);
+      return true;
+    })
+    .sort((a, b) => (Date.parse(b.date || '') || 0) - (Date.parse(a.date || '') || 0))
+    .slice(0, 12);
+
+  const gamesPlayed = Math.max(
+    localState.gamesPlayed || 0,
+    remoteState.gamesPlayed || 0,
+    mergedGames.length
+  );
+  const gamesWon = Math.max(
+    localState.gamesWon || 0,
+    remoteState.gamesWon || 0,
+    mergedGames.filter((g) => g.outcome === 'win').length
+  );
+
+  const minXpFloor = completedLessons.length * 60 + solvedPuzzles.length * 25;
+  const xp = Math.max(localState.xp || 0, remoteState.xp || 0, minXpFloor);
+
+  const mergedUpdatedAt = new Date(Math.max(localTs, remoteTs, Date.now())).toISOString();
+
+  return {
+    version: 1,
+    updatedAt: mergedUpdatedAt,
+    completedLessons,
+    lessonStepProgress,
+    solvedPuzzles,
+    puzzleRating: newer.puzzleRating ?? localState.puzzleRating ?? 800,
+    puzzleStreak: newer.puzzleStreak ?? localState.puzzleStreak ?? 0,
+    bestPuzzleStreak: Math.max(
+      localState.bestPuzzleStreak || 0,
+      remoteState.bestPuzzleStreak || 0
+    ),
+    gamesPlayed,
+    gamesWon,
+    recentGames: mergedGames,
+    xp,
+    preferences: {
+      ...createDefaultState().preferences,
+      ...(older.preferences || {}),
+      ...(newer.preferences || {})
     }
   };
 }
@@ -72,6 +155,7 @@ export class StudyStore {
   constructor(customStorage = null) {
     this.storage = getStorage(customStorage);
     this.listeners = new Set();
+    this.mutationListeners = new Set();
     this.state = this._load();
   }
 
@@ -93,6 +177,7 @@ export class StudyStore {
     if (!parsed || typeof parsed !== 'object') return base;
     return {
       ...base,
+      updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : null,
       completedLessons: Array.isArray(parsed.completedLessons)
         ? [...new Set(parsed.completedLessons.filter((x) => typeof x === 'string'))]
         : base.completedLessons,
@@ -132,7 +217,10 @@ export class StudyStore {
     };
   }
 
-  _persist() {
+  _persist({ isLocalMutation = true } = {}) {
+    if (isLocalMutation) {
+      this.state = { ...this.state, updatedAt: new Date().toISOString() };
+    }
     if (this.storage) {
       try {
         this.storage.setItem(STORAGE_KEY, JSON.stringify(this.state));
@@ -143,6 +231,11 @@ export class StudyStore {
     for (const fn of this.listeners) {
       fn(this.state);
     }
+    if (isLocalMutation) {
+      for (const fn of this.mutationListeners) {
+        fn(this.state);
+      }
+    }
   }
 
   getState() {
@@ -152,6 +245,18 @@ export class StudyStore {
   subscribe(fn) {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
+  }
+
+  subscribeMutations(fn) {
+    this.mutationListeners.add(fn);
+    return () => this.mutationListeners.delete(fn);
+  }
+
+  applySyncedState(remoteParsed) {
+    const cleanRemote = this._mergeValidState(remoteParsed);
+    this.state = mergeStudyStates(this.state, cleanRemote);
+    this._persist({ isLocalMutation: false });
+    return this.state;
   }
 
   setPreference(key, value) {
